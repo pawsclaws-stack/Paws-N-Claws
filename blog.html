@@ -91,6 +91,13 @@
             font-weight: bold;
             font-size: 0.95rem;
         }
+        /* Hide navbar logo and links on mobile for blog.html only */
+        @media (max-width: 767px) {
+            .navbar .logo,
+            .navbar .nav-links {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 <body>
