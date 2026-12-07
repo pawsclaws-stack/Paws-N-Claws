@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Paws N' Claws | Live Walk Tracker</title>
+  
+  <link rel="stylesheet" href="https://unpkg.com" />
+
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #222; }
+    .container { max-width: 500px; margin: 0 auto; background: #fff; min-height: 100vh; display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+    
+    header { background: #2e7d32; color: white; padding: 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .status-badge { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; background: rgba(255,255,255,0.2); }
+    .live-pulse { background: #ff5252; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+    #map { height: 340px; width: 100%; z-index: 1; }
+
+    .panel { padding: 16px; flex: 1; }
+    .hidden { display: none !important; }
+
+    input[type="text"], textarea {
+      width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem;
+    }
+
+    button {
+      display: block; width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem;
+      font-weight: bold; cursor: pointer; text-align: center; margin-bottom: 10px; transition: 0.2s;
+    }
+    .btn-primary { background: #2e7d32; color: white; }
+    .btn-secondary { background: #e8f5e9; color: #2e7d32; border: 1px solid #2e7d32; }
+    .btn-danger { background: #d32f2f; color: white; }
+
+    .action-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .action-btn { padding: 14px 6px; border-radius: 10px; border: 1px solid #ddd; background: #fafafa; font-size: 0.95rem; font-weight: bold; cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; }
+    .action-btn:active { background: #e0e0e0; transform: scale(0.97); }
+
+    .report-box { background: #f9fafb; border-radius: 12px; padding: 16px; border: 1px solid #e5e7eb; margin-top: 12px; }
+    .stats-row { display: flex; justify-content: space-around; text-align: center; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 12px; }
+    .stat-num { font-size: 1.4rem; font-weight: bold; color: #2e7d32; }
+    .stat-label { font-size: 0.8rem; color: #666; }
+
+    .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .photo-grid img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+
+    .custom-pin { font-size: 24px; text-align: center; line-height: 24px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1 id="headerTitle">🐾 Paws N' Claws Tracker</h1>
+    <div id="statusBadge" class="status-badge">Ready</div>
+  </header>
+
+  <div id="map"></div>
+
+  <!-- 1. WALKER CONTROL PANEL (Only visible with ?walker=YOUR_SECRET) -->
+  <div id="walkerView" class="panel hidden">
+    <div id="startSection">
+      <label><strong>Dog's Name:</strong></label>
+      <input type="text" id="dogNameInput" placeholder="e.g., Bella" />
+      <button class="btn-primary" onclick="startWalk()">🚀 Start Live Walk</button>
+    </div>
+
+    <div id="activeSection" class="hidden">
+      <button class="btn-secondary" onclick="copyShareLink()">📋 Copy Client Link to Text</button>
+      
+      <div class="action-grid">
+        <button class="action-btn" onclick="logEvent('pee')">💧 Pee</button>
+        <button class="action-btn" onclick="logEvent('poop')">💩 Poop</button>
+        <label class="action-btn" style="margin:0;">
+          📸 Photo
+          <input type="file" accept="image/*" capture="environment" id="cameraInput" class="hidden" onchange="handlePhoto(event)" />
+        </label>
+      </div>
+
+      <label><strong>Walk Description / Report Card:</strong></label>
+      <textarea id="reportNoteInput" rows="3" placeholder="How did the walk go? Write a description for the owner..."></textarea>
+      <button class="btn-danger" onclick="endWalk()">🏁 End Walk & Save Report Card</button>
+    </div>
+  </div>
+
+  <!-- 2. CLIENT READ-ONLY VIEW (Visible with ?id=WALK_ID) -->
+  <div id="clientView" class="panel hidden">
+    <div class="report-box">
+      <div class="stats-row">
+        <div>
+          <div class="stat-num" id="peeCount">0</div>
+          <div class="stat-label">💧 Pees</div>
+        </div>
+        <div>
+          <div class="stat-num" id="poopCount">0</div>
+          <div class="stat-label">💩 Poops</div>
+        </div>
+      </div>
+      <h4 style="margin: 0 0 6px 0;">📝 Walk Report Card:</h4>
+      <p id="clientNoteDisplay" style="margin: 0; color: #444; line-height: 1.4;">Walk in progress! Follow along live on the map above.</p>
+    </div>
+
+    <div id="clientPhotos" class="photo-grid"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com"></script>
+
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getDatabase, ref, set, push, onValue, onChildAdded, update } from "https://gstatic.com";
+
+  // 1. CHANGE THIS: Paste your real Firebase Config
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_https://firebaseapp.com",
+    databaseURL: "https://YOUR_https://firebaseio.com",
+    projectId: "YOUR_PROJECT",
+    storageBucket: "YOUR_https://appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  // 2. CHANGE THIS: Match your Firebase Rules
+  const WALKER_SECRET = "my-secret-walker-key-99";
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // Centered on Washington, DC by default
+  const map = L.map('map').setView([38.9001, -76.9950], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  const routeLine = L.polyline([], { color: '#2e7d32', weight: 6 }).addTo(map);
+  const walkerDot = L.circleMarker([0, 0], { radius: 8, color: '#ffffff', weight: 2, fillColor: '#2e7d32', fillOpacity: 1 }).addTo(map);
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const clientWalkId = urlParams.get('id');
+  const walkerKey = urlParams.get('walker');
+
+  let activeWalkId = null;
+  let watchId = null;
+  let wakeLock = null;
+  let lastLat = null, lastLng = null;
+
+  if (walkerKey === WALKER_SECRET) {
+    document.getElementById('walkerView').classList.remove('hidden');
+  } else if (clientWalkId) {
+    document.getElementById('clientView').classList.remove('hidden');
+    loadClientWalk(clientWalkId);
+  } else {
+    document.getElementById('headerTitle').innerText = "🐾 Paws N' Claws";
+    document.getElementById('statusBadge').innerText = "Private Tracker Page";
+  }
+
+  window.startWalk = async () => {
+    const dogName = document.getElementById('dogNameInput').value.trim() || "Pup";
+    activeWalkId = dogName.toLowerCase().replace(/[^a-z0-9]/g, '') + "-" + Math.random().toString(36).substring(2, 9);
+
+    try {
+      await set(ref(db, `walks/${activeWalkId}`), {
+        secret: WALKER_SECRET,
+        dogName: dogName,
+        status: "live",
+        startedAt: Date.now(),
+        note: ""
+      });
+    } catch (err) {
+      alert("Database permission error! Make sure WALKER_SECRET matches your Firebase Rules.");
+      return;
+    }
+
+    document.getElementById('headerTitle').innerText = `🐾 Walking ${dogName}`;
+    document.getElementById('statusBadge').innerText = "● LIVE TRACKING";
+    document.getElementById('statusBadge').classList.add('live-pulse');
+    document.getElementById('startSection').classList.add('hidden');
+    document.getElementById('activeSection').classList.remove('hidden');
+
+    try {
+      if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {}
+
+    watchId = navigator.geolocation.watchPosition((pos) => {
+      const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+      if (accuracy > 35) return;
+
+      if (lastLat && Math.hypot(lat - lastLat, lng - lastLng) < 0.00004) return;
+      lastLat = lat; lastLng = lng;
+
+      push(ref(db, `walks/${activeWalkId}/coords`), { lat, lng, t: Date.now() });
+      routeLine.addLatLng([lat, lng]);
+      walkerDot.setLatLng([lat, lng]);
+      map.panTo([lat, lng]);
+    }, (err) => alert("Please allow Location Access in your phone settings!"), {
+      enableHighAccuracy: true, maximumAge: 0
+    });
+  };
+
+  window.copyShareLink = () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?id=${activeWalkId}`;
+    navigator.clipboard.writeText(shareUrl);
+    alert("Client link copied!\n" + shareUrl);
+  };
+
+  window.logEvent = (type) => {
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      push(ref(db, `walks/${activeWalkId}/events`), { type, lat, lng, time });
+
+      const emoji = type === 'pee' ? '💧' : '💩';
+      const icon = L.divIcon({ className: 'custom-pin', html: emoji, iconSize: [28, 28] });
+      L.marker([lat, lng], { icon }).addTo(map).bindPopup(`${emoji} ${time}`);
+      alert(`${emoji} ${type.toUpperCase()} added to map!`);
+    });
+  };
+
+  window.handlePhoto = (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 700;
+        const scale = maxW / img.width;
+        canvas.width = maxW;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        push(ref(db, `walks/${activeWalkId}/photos`), compressedDataUrl);
+        alert("📸 Photo added to report card!");
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  window.endWalk = async () => {
+    if (watchId) navigator.geolocation.clearWatch(watchId);
+    if (wakeLock) wakeLock.release();
+
+    const note = document.getElementById('reportNoteInput').value.trim();
+    await update(ref(db, `walks/${activeWalkId}`), {
+      status: "completed",
+      endedAt: Date.now(),
+      note: note || "Had a wonderful walk today!"
+    });
+
+    document.getElementById('statusBadge').innerText = "✓ Walk Completed";
+    document.getElementById('statusBadge').classList.remove('live-pulse');
+    alert("Walk ended & Report Card saved! Your client can view everything at their link.");
+  };
+
+  function loadClientWalk(walkId) {
+    let pees = 0, poops = 0;
+
+    onValue(ref(db, `walks/${walkId}`), (snap) => {
+      const data = snap.val();
+      if (!data) {
+        document.getElementById('headerTitle').innerText = "Walk Not Found";
+        return;
+      }
+      document.getElementById('headerTitle').innerText = `🐾 ${data.dogName}'s Walk`;
+      if (data.status === "live") {
+        document.getElementById('statusBadge').innerText = "● LIVE NOW";
+        document.getElementById('statusBadge').classList.add('live-pulse');
+      } else {
+        document.getElementById('statusBadge').innerText = "✓ Completed Report Card";
+        document.getElementById('statusBadge').classList.remove('live-pulse');
+      }
+      if (data.note) document.getElementById('clientNoteDisplay').innerText = data.note;
+    });
+
+    onChildAdded(ref(db, `walks/${walkId}/coords`), (snap) => {
+      const { lat, lng } = snap.val();
+      routeLine.addLatLng([lat, lng]);
+      walkerDot.setLatLng([lat, lng]);
+      map.panTo([lat, lng]);
+    });
+
+    onChildAdded(ref(db, `walks/${walkId}/events`), (snap) => {
+      const { type, lat, lng, time } = snap.val();
+      if (type === 'pee') pees++;
+      if (type === 'poop') poops++;
+      document.getElementById('peeCount').innerText = pees;
+      document.getElementById('poopCount').innerText = poops;
+
+      const emoji = type === 'pee' ? '💧' : '💩';
+      const icon = L.divIcon({ className: 'custom-pin', html: emoji, iconSize: [28, 28] });
+      L.marker([lat, lng], { icon }).addTo(map).bindPopup(`${emoji} ${time}`);
+    });
+
+    onChildAdded(ref(db, `walks/${walkId}/photos`), (snap) => {
+      const img = document.createElement('img');
+      img.src = snap.val();
+      document.getElementById('clientPhotos').appendChild(img);
+    });
+  }
+</script>
+
+</body>
+</html>
