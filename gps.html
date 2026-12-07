@@ -61,7 +61,7 @@
 
   <div id="map"></div>
 
-  <!-- 1. WALKER CONTROL PANEL (Only visible with ?walker=YOUR_SECRET) -->
+  <!-- 1. WALKER CONTROL PANEL (Only visible with ?walker=paws2026) -->
   <div id="walkerView" class="panel hidden">
     <div id="startSection">
       <label><strong>Dog's Name:</strong></label>
@@ -114,18 +114,17 @@
   import { initializeApp } from "https://gstatic.com";
   import { getDatabase, ref, set, push, onValue, onChildAdded, update } from "https://gstatic.com";
 
-  // 1. CHANGE THIS: Paste your real Firebase Config
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_https://firebaseapp.com",
-    databaseURL: "https://YOUR_https://firebaseio.com",
-    projectId: "YOUR_PROJECT",
-    storageBucket: "YOUR_https://appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyBX1-gDb4HBjHEpIw0ZGYpbWcJKFs13Qys",
+    authDomain: "paws-n--claws.firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "paws-n--claws",
+    storageBucket: "paws-n--claws.firebasestorage.app",
+    messagingSenderId: "922118177957",
+    appId: "1:922118177957:web:b7953d04261e4e8bedb94c",
+    measurementId: "G-4XTV9YYLRL"
   };
 
-  // 2. CHANGE THIS: Match your Firebase Rules
   const WALKER_SECRET = "paws2026";
 
   const app = initializeApp(firebaseConfig);
@@ -172,7 +171,7 @@
         note: ""
       });
     } catch (err) {
-      alert("Database permission error! Make sure WALKER_SECRET matches your Firebase Rules.");
+      alert("Database error: " + err.message);
       return;
     }
 
