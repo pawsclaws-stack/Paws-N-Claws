@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Paws N' Claws | Live Walk Tracker</title>
   
-  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -117,16 +117,16 @@
   </div>
 </div>
 
-<script src="https://unpkg.com"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script type="module">
-  import { initializeApp } from "https://gstatic.com";
-  import { getDatabase, ref, set, push, onValue, onChildAdded, update } from "https://gstatic.com";
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, push, onValue, onChildAdded, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBX1-gDb4HBjHEpIw0ZGYpbWcJKFs13Qys",
-    authDomain: "https://firebaseapp.com",
-    databaseURL: "https://firebaseio.com",
+    authDomain: "paws-n--claws.firebaseapp.com",
+    databaseURL: "https://paws-n--claws-default-rtdb.firebaseio.com",
     projectId: "paws-n--claws",
     storageBucket: "paws-n--claws.firebasestorage.app",
     messagingSenderId: "922118177957",
